@@ -317,7 +317,6 @@ Y el bucle _while True_ (Explico el funcionamiento en el siguiente apartado).
 ### Ejecución
 
 El código ejecuta un bucle _While True_ y, en cada iteración, pasa por las siguientes fases:\
-\
 1. **Mapeo:** se lee el láser y la odometría, después se integra el escaneo y se marca la huella del robot como libre.
 Cada `DISPLAY_PERIOD` refresca el mapa en el GUI, y va dibujando el camino y el objetivo.
 2. **Giro inicial:** al empezar, el robot gira 360º sobre sí mismo para ver lo que tiene alrededor y tener fronteras desde el principio.
@@ -327,7 +326,7 @@ Cada `DISPLAY_PERIOD` refresca el mapa en el GUI, y va dibujando el camino y el 
 6. **Detección de atascos:** en este punto se realizan tres comprobaciones: si hay obstáculo delante durante más de 2 s, el tiempo máximo por objetivo agotado, y la falta de progreso (menos de 0,2 m recorridos en 10 s). Si cualquiera de las tres comprobaciones fallan se llama a `failure()`.
 
 ### Video
-Video a velocidad normal: [ENLACE_VIDEO]\
+Video del resultado del mapeo: [ENLACE_VIDEO](https://youtu.be/EFHm_Hepzqo)]\
 
 ### Fotos resultados
 Mapa final generado por el robot tras la exploración completa en el mapa base.
@@ -339,5 +338,5 @@ Mapa final generado en el mapa de sonido low usando getOdom.
 ![Resultado de prueba](p5/warehouse_low_noise_map.png)
 Mapa final generado en el mapa de sonido low usando getOdom2.
 \
-![Resultado de prueba](p5/warehouse_low_noise_map3.png)
+![Resultado de prueba](p5/warehouse_low_noise_map_odom3.png)
 
