@@ -15,18 +15,18 @@ import WebGUI as GUI
 import cv2
 
 # ---------------- Configuración ----------------
-ODOM_SOURCE = "getOdom"         # Se puede modificar para usar getOdom2 y getOdom3
+ODOM_SOURCE = "getOdom"         # podemos sustituirlo por getOdom2 o getOdom3
 
 NAV_WITH_MAP_ODOM = True
 
-LASER_ANGLE_OFFSET = math.pi / 2    # la HAL suma pi/2 a los angulos de ROS; si el mapa sale girado 90 grados, ponerlo a 0.0
+LASER_ANGLE_OFFSET = math.pi / 2
 MAX_USE_RANGE = 3.4             # alcance maximo del laser que se usa para el mapa
 BEAM_STEP = 1                   # usar 1 de cada N rayos
 
 # Modelo sensorial axial
 P_OCC = 0.85                    # probabilidad de la celda del impacto
 P_FREE = 0.30                   # probabilidad de las celdas atravesadas por el rayo antes del impacto
-HIT_THICKNESS = 0.05            # semiancho de la zona "ocupada" en el impacto
+HIT_THICKNESS = 0.05            # semiancho de la zona "ocupada" en el impacto 
 RANGE_DECAY = 0.5
 L0 = 0.0
 
@@ -42,7 +42,7 @@ L_FREE_TH = -1.0                # l < -1.0 (p < 0.27) -> libre
 COARSE = 3                      # pixeles del mapa por celda gruesa
 ROBOT_RADIUS = 0.50             # radio para inflar obstaculos (robot + margen)
 MIN_FRONTIER_SIZE = 2           # celdas de frontera vecinas para considerarla valida
-MIN_GOAL_DIST = 0.6
+MIN_GOAL_DIST = 0.6             # no elegir fronteras pegadas al robot
 BLACKLIST_RADIUS = 0.8          # radio alrededor de un objetivo descartado
 GOAL_TIMEOUT = 60.0             # tiempo maximo por objetivo
 REPLAN_PERIOD = 2.0             # cada cuanto se replanifica
@@ -53,19 +53,18 @@ W_MAX = 0.6
 K_W = 1.2                       # ganancia proporcional del giro
 LOOKAHEAD = 0.4
 GOAL_TOLERANCE = 0.35
-TURN_IN_PLACE_ANGLE = 0.7
+TURN_IN_PLACE_ANGLE = 0.7       # error de angulo por encima del cual gira sin avanzar
 SAFE_DIST = 0.45
 HALF_WIDTH = 0.33               # semiancho del pasillo de avance (robot + margen)
-SIDE_DIST = 0.40                # si hay un obstaculo cercano va despacio
+SIDE_DIST = 0.40                # si hay obstaculo cercano va despacio
 
 DT = 0.1                        # periodo del bucle
 DISPLAY_PERIOD = 0.5            # periodo de refresco del mapa en el GUI
-DRAW_PLAN = True 
-
+DRAW_PLAN = True
 now = time.time
 
 # ---------------- Utilidades ----------------
-MAP_H, MAP_W = 970, 1500      
+MAP_H, MAP_W = 970, 1500
 
 
 def wrap_angle(a):
@@ -101,7 +100,7 @@ def calibrate_transform():
 
 A_W2P, B_W2P = calibrate_transform()
 A_P2W = np.linalg.inv(A_W2P)
-RES = 1.0 / math.sqrt(abs(np.linalg.det(A_W2P)))
+RES = 1.0 / math.sqrt(abs(np.linalg.det(A_W2P)))    # metros por pixel
 print("Mapa %dx%d, resolución %.3f m/px" % (MAP_W, MAP_H, RES))
 
 
@@ -124,11 +123,10 @@ def logit(p):
 L = np.full((MAP_H, MAP_W), L0, dtype=np.float32)   # log-odds de cada celda
 
 MAX_STEPS = int(MAX_USE_RANGE / (0.5 * RES)) + 2
-S_SAMPLES = np.arange(MAX_STEPS, dtype=np.float32) * (0.5 * RES)    # muestreo a lo largo del rayo
+S_SAMPLES = np.arange(MAX_STEPS, dtype=np.float32) * (0.5 * RES)
 
 
 def axial_prob(p0, d, rmax):
-    """Probabilidad del modelo inverso a distancia d: decae hacia 0.5."""
     k = 1.0 - RANGE_DECAY * np.clip(d / rmax, 0.0, 1.0)
     return 0.5 + (p0 - 0.5) * k
 
@@ -360,8 +358,8 @@ def rear_distance(laser):
     return float(-lon[m].max()) if m.any() else float("inf")
 
 
-#def wrap_array(a):
-#    return (a + np.pi) % (2 * np.pi) - np.pi
+def wrap_array(a):
+    return (a + np.pi) % (2 * np.pi) - np.pi
 
 
 def follow_path(path, x, y, yaw, d_front, d_side):
@@ -419,7 +417,7 @@ def failure(reason, back=True):
         goal, path = None, None
     else:
         print("Recuperación (%s)" % reason)
-        t_plan = 0.0    # fuerza replanificar
+        t_plan = 0.0
     if back:
         reverse_until = t + 1.5
     HAL.setV(0.0)
@@ -444,7 +442,7 @@ while True:
         img = map_image()
         if DRAW_PLAN and not finished:
             if path:
-                for px, py in path:ç
+                for px, py in path:
                     r, c = world_to_px(px, py)
                     r, c = int(round(r)), int(round(c))
                     if 1 <= r < MAP_H - 1 and 1 <= c < MAP_W - 1:
