@@ -256,8 +256,8 @@ Es la función del modelo sensorial inverso. La probabilidad p0 (ocupado o libre
 \
 `integrate_scan()`\
 Es la función mas importante para el mapeo. Se encarga de sacar para cada rayo del láser calcula su ángulo en el mundo y muestrea puntos a lo largo del rayo. Las celdas por las que pasa el rayo antes del impacto se marcan como **libres** (`P_FREE`), y la celda del impacto (con un pequeño grosor `HIT_THICKNESS`) la marca como **ocupada** (`P_OCC`). Si el rayo no detecta nada, solo se marca espacio libre hasta el alcance máximo usado (`MAX_USE_RANGE`).\
-Lo mas importante de esta parte (del modelo axial) es que la probabilidad **NO ES CONSTANTE**, sino que va decayendo según lo lejos del alcance del rayo. En estas actualizaciones usamos la _REGLA DE BAYES_ en log-odds, se limita entre `L_MIN` y `L_MAX` que evita que malas lecturas puedan estropear el mapa.\
->![NOTE]
+Lo mas importante de esta parte (del modelo axial) es que la probabilidad **NO ES CONSTANTE**, sino que va decayendo según lo lejos del alcance del rayo. En estas actualizaciones usamos la _REGLA DE BAYES_ en log-odds, se limita entre `L_MIN` y `L_MAX` que evita que malas lecturas puedan estropear el mapa.
+> [!NOTE]
 >Solo se actualiza una vez cada celda por escaneo, y si una celda sale libre y ocupada a la vez, gana la ocupada.
 >
 
@@ -287,7 +287,7 @@ Esta funcion se usa para comprobar si una celda gruesa está dentro del radio de
 `plan()`\
 Esta función Calcula las fronteras (es decir las celdas libres y transitables junto a celdas desconocidas, descartando las que son muy pequeñas con `MIN_FRONTIER_SIZE`) y lanza una **búsqueda en anchura (BFS)** desde la posición del robot.Para devolver la frontera alcanzable más cercana y el camino hasta ella.
 
->![NOTE]
+> [!NOTE]
 >Un par de cosas a tener en cuenta en esta función es que **NO** se eligen fronteras demasiado cercanas al robot. Además, si el objetivo actual sigue siendo frontera, dicho objetivo **NO CAMBIA**.\
 >Tambien con hay una lista de celdas "vetadas" para cuando se falla un objetivo. Ademas, si el robot empieza dentro de la zona inflada, se le permite salir por celdas cercanas que no estén más pegadas a un obstáculo que él.
 
@@ -296,7 +296,7 @@ En el apartado de control podemos ver las siguientes funciones:\
 Esta función devuelve dos distancias:\
     -_d_front_: distancia al obstáculo más cercano dentro del pasillo frontal que recorrera el robot.\
     -_d_side_: distancia mínima en el semiplano delantero, usada para ir despacio cerca de obstáculos.\
-\
+
 
 `rear_distance()`\
 Esta funcion mira la distancia al obstáculo más cercano detrás del robot para verificar si es seguro dar marcha atrás.\
@@ -316,7 +316,7 @@ Y el bucle _while True_ (Explico el funcionamiento en el siguiente apartado).
 
 ### Ejecución
 
-El código ejecuta un bucle _While True_ y, en cada iteración, pasa por las siguientes fases:\
+El código ejecuta un bucle _While True_ y, en cada iteración, pasa por las siguientes fases:
 1. **Mapeo:** se lee el láser y la odometría, después se integra el escaneo y se marca la huella del robot como libre.
 Cada `DISPLAY_PERIOD` refresca el mapa en el GUI, y va dibujando el camino y el objetivo.
 2. **Giro inicial:** al empezar, el robot gira 360º sobre sí mismo para ver lo que tiene alrededor y tener fronteras desde el principio.
@@ -326,7 +326,7 @@ Cada `DISPLAY_PERIOD` refresca el mapa en el GUI, y va dibujando el camino y el 
 6. **Detección de atascos:** en este punto se realizan tres comprobaciones: si hay obstáculo delante durante más de 2 s, el tiempo máximo por objetivo agotado, y la falta de progreso (menos de 0,2 m recorridos en 10 s). Si cualquiera de las tres comprobaciones fallan se llama a `failure()`.
 
 ### Video
-Video del resultado del mapeo: [ENLACE_VIDEO](https://youtu.be/EFHm_Hepzqo)]\
+Video del resultado del mapeo: [ENLACE_VIDEO](https://youtu.be/EFHm_Hepzqo)
 
 ### Fotos resultados
 Mapa final generado por el robot tras la exploración completa en el mapa base.
