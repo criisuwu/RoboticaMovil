@@ -340,3 +340,5 @@ Mapa final generado en el mapa de sonido low usando getOdom2.
 \
 ![Resultado de prueba](p5/warehouse_low_noise_map_odom3.png)
 
+> [!NOTE]
+> A la hora de realizar la practica y hasta hoy por la mañana en clase al usar getOdom2 y getOdom3 han estado funcionando perfectamente en mi código. A lo largo de la tarde mientras grababa los videos y perfeccionaba algunas cosas ambos han dejado de funcionar y no se realmente porque. Lo básico funciona con el getOdom y las fotos son de esta mañana mientras hacia pruebas en las horas de clase.
