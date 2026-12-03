@@ -326,7 +326,7 @@ Cada `DISPLAY_PERIOD` refresca el mapa en el GUI, y va dibujando el camino y el 
 6. **Detección de atascos:** en este punto se realizan tres comprobaciones: si hay obstáculo delante durante más de 2 s, el tiempo máximo por objetivo agotado, y la falta de progreso (menos de 0,2 m recorridos en 10 s). Si cualquiera de las tres comprobaciones fallan se llama a `failure()`.
 
 ### Video
-Video del resultado del mapeo: [ENLACE_VIDEO](https://youtu.be/EFHm_Hepzqo)
+Video del proceso del mapeo (mapa simple): [https://youtu.be/EFHm_Hepzqo]\
 
 ### Fotos resultados
 Mapa final generado por el robot tras la exploración completa en el mapa base.
