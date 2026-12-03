@@ -274,7 +274,7 @@ La funcion hace que el area que se va dibujando en el mapa sea un elemento elíp
 \
 `coarse_grid()`\
 Con esta función ponemos el mapa como un mapa de rejilla de celdas (pixeles) y se encarga de clasificar cada celda en _ocupada, libre o desconocida_.  Después se calcula la holgura hasta el obstáculo más cercano y se **inflan** los obstáculos según `ROBOT_RADIUS` (para evitar que el robot pueda chocarse con los objetos y para ver si es un espacio muy pequeño para que el robot no pueda pasar).
->![NOTE]
+> [!NOTE]
 >En el mapa grande de la Warehouse hay un pasillito en la parte de arriba del mapa, en ninguna de mis pruebas el robot ha pasado por ese camino (el mas fino). Lo que me ha hecho llegar a la conclusión de que el robot no ha podido pasar debido a que le he puesto mucha anchura a los objetos y el propio algoritmo marca esas casillas como ocupadas, lo que impide el paso por ellas.\
 >He realizado pruebas cambiando el tamaño de las celdas y del "engordamiento" de los objetos, pero al realizar eso he podido ver que el robot se chocaba con los objetos y/o paredes lo que hacia que el robot se quedara pillado.
 >
