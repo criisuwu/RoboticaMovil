@@ -201,6 +201,143 @@ Video del recorrido con dos destinos: [https://youtu.be/qml5nQpwfIM]\
 ### Imagen bug del giro
 ![Bug giro](p4/bug.png)
 
-### Imagen del campo generado
-![Campo de propagación + penalización](p4/campo.png)
+
+
+
+# PRACTICA 5
+## Mapeo con modelo sensorial y exploración por fronteras
+Lo primero y al igual que en las otras practicas vuelve a ser el mirar que _imports_ son los que necesito para poder realizar esta practica. En este caso son los mismo que siempre para el controlador del robot (**HAL** y **WebGUI**), también volvemos a usar **numpy**, y de _imports_ nuevos hago uso del **math** (para los cálculos matemáticos), **time** (Para los avisos del _time out_), **cv2** (para ayudar a esquivar los obstáculos) y **collections** (para el BFS o busqueda en anchura).\
+\
+Despues, he planteado la practica en diferentes etapas necesarias (ir de pequeñas cosas que necesito hacer y luego juntarlo todo en uno mas grande) para luego tener mas facilidad a la hora de hacer el problema entero. En este caso, el planteamiento que he tenido ha sido:\
+    -Construir el mapa: Esto implica pequeñas etapas como la **odometria**, el funcionamiento del laser y la asignación de celdas, la actualización de esas celdas (del mapa de rejilla con modelo axial) y dibujar el mapa.\
+    -Decidir el algortimo de movimiento: En este caso he usado dos algoritmos para definir como quiero que se mueva el robot: por **exploracion por fronteras**, **BFS** y seguir el camino (`follow_path()`). Con estos algoritmos logro que el robot busque la zona libre más cercana y que este pegada a una zona desconocida, logrando que se mueva y repita otra vez la busqueda después de haber actualizado el mapa.\
+\
+Con la división que he planteado he logrado dividir el programa en 4 partes:\
+    - **Calibración** de la transformación de mundo (coordenadas) a píxeles.\
+    - **Mapeo** (integración del láser en el mapa).\
+    - **Planificación** (fronteras + BFS).\
+    - **Control** (seguimiento del camino y recuperación de atascos).
+
+### Configuración y calibración
+
+Para la resolución de la practica se nos ofrece probar con dos odometrias mas aparte de la principal:\
+    -`getOdom`: Es una odometria con poco ruido.\
+    -`getOdom2`: Es una odometria con mas ruido que la anterior.\
+    -`getOdom3`: Es una odometria con mucho mas ruido.\
+La odometria la podemos modificar en la variable `ODOM_SOURCE` y con ello vamos a jugar una vez ya tenga un codigo funcional (ya que se nos piden las comparativas voy a probarlas en el mismo mapa y en mapas distintos, y con ello podremos ver que diferencias presentan cada una).
+
+> [!NOTE]
+> Mas adelante en las fotos que he subido de los mapas, podemos ver que en los mapas que tienen poco ruido (es en el que el resultado de la comparativa se ve mejor) se aprecia mejor la diferencia (ademas de que el proceso tarda menos) de cuando se usa una odometria mayor o menor.
+
+
+De normal suelo explicar las funciones en un apartado mas abajo donde le dedico su espacio personal pero veia necesario incluir esta aquí ya que aunque sea una función, más que para el funcionamiento del propio programa esta es lo que considero yo una función "auxiliar". Digo que es "auxiliar" ya que es la encargada de transformar el "mundo" a pixeles y asi no preciso de fijar la escala de forma manual.\
+`calibrate_transform()` pregunta a `GUI.poseToMap` por tres puntos (el origen, uno a 10 m en X y otro a 10 m en Y) y con ellos calcula una **transformación afín** para pasar el mundo a pixeles. De esta funcion salen también la inversa y la resolución del mapa en metros por píxel.
+
+### Explicación de funciones
+En el apartado de utilidades tenemos las siguientes funciones:\
+`wrap_angle()`\
+Su funcion es normalizar el ángulo.\
+\
+`get_pose()`\
+Esta funcion obtiene la posicion y la orientación del robot.\
+\
+`world_to_px()`\
+Convierte las coordenadas del mundo a las filas y las columnas del mapa.\
+\
+`px_to_world()`\
+Es la funcion inversa de `world_to_px()`.\
+\
+`logit()`\
+Convierte una probabilidad a log-odds, _ln(p/(1-p))_.\
+\
+En la parte de la probabilística del mapa tenemos funciones como:\
+`axial_prob(p0, d, rmax)`\
+Es la función del modelo sensorial inverso. La probabilidad p0 (ocupado o libre) va menguando hacia 0.5 conforme aumenta la distancia d al sensor, porque las medidas lejanas son menos fiables.\
+\
+`integrate_scan()`\
+Es la función mas importante para el mapeo. Se encarga de sacar para cada rayo del láser calcula su ángulo en el mundo y muestrea puntos a lo largo del rayo. Las celdas por las que pasa el rayo antes del impacto se marcan como **libres** (`P_FREE`), y la celda del impacto (con un pequeño grosor `HIT_THICKNESS`) la marca como **ocupada** (`P_OCC`). Si el rayo no detecta nada, solo se marca espacio libre hasta el alcance máximo usado (`MAX_USE_RANGE`).\
+Lo mas importante de esta parte (del modelo axial) es que la probabilidad **NO ES CONSTANTE**, sino que va decayendo según lo lejos del alcance del rayo. En estas actualizaciones usamos la _REGLA DE BAYES_ en log-odds, se limita entre `L_MIN` y `L_MAX` que evita que malas lecturas puedan estropear el mapa.\
+>![NOTE]
+>Solo se actualiza una vez cada celda por escaneo, y si una celda sale libre y ocupada a la vez, gana la ocupada.
+>
+
+
+`mark_footprint_free()`\
+El láser no ve por debajo de su rango mínimo, por lo que la función marca este área como libre (ya que si el robot está ahí, ese espacio no puede estar ocupado).\
+\
+`map_image()`\
+Convierte los log-odds a probabilidad y genera la imagen que se muestra en el GUI (blanco = libre, negro = ocupado, gris = desconocido).\
+\
+En el apartado de rejilla, fronteras y planificación tengo las siguientes funciones:\
+`dilate()`\
+La funcion hace que el area que se va dibujando en el mapa sea un elemento elíptico y hace uso de una máscara booleana (de blancos y negros). En este apartado hacemos uso de openCV (de la libreria cv2).\
+\
+`coarse_grid()`\
+Con esta función ponemos el mapa como un mapa de rejilla de celdas (pixeles) y se encarga de clasificar cada celda en _ocupada, libre o desconocida_.  Después se calcula la holgura hasta el obstáculo más cercano y se **inflan** los obstáculos según `ROBOT_RADIUS` (para evitar que el robot pueda chocarse con los objetos y para ver si es un espacio muy pequeño para que el robot no pueda pasar).
+>![NOTE]
+>En el mapa grande de la Warehouse hay un pasillito en la parte de arriba del mapa, en ninguna de mis pruebas el robot ha pasado por ese camino (el mas fino). Lo que me ha hecho llegar a la conclusión de que el robot no ha podido pasar debido a que le he puesto mucha anchura a los objetos y el propio algoritmo marca esas casillas como ocupadas, lo que impide el paso por ellas.\
+>He realizado pruebas cambiando el tamaño de las celdas y del "engordamiento" de los objetos, pero al realizar eso he podido ver que el robot se chocaba con los objetos y/o paredes lo que hacia que el robot se quedara pillado.
+>
+`count_neighbors()`\
+Calcula el número de celdas con valor `True` dentro de una ventana de tamaño (2r+1)x(2r+2) alrededor de cada celda. Esto permite identificar y eliminar fronteras aisladas, reduciendo así el ruido.\
+\
+`in_blacklist()`\
+Esta funcion se usa para comprobar si una celda gruesa está dentro del radio de algún objetivo descartado previamente.\
+\
+`plan()`\
+Esta función Calcula las fronteras (es decir las celdas libres y transitables junto a celdas desconocidas, descartando las que son muy pequeñas con `MIN_FRONTIER_SIZE`) y lanza una **búsqueda en anchura (BFS)** desde la posición del robot.Para devolver la frontera alcanzable más cercana y el camino hasta ella.
+
+>![NOTE]
+>Un par de cosas a tener en cuenta en esta función es que **NO** se eligen fronteras demasiado cercanas al robot. Además, si el objetivo actual sigue siendo frontera, dicho objetivo **NO CAMBIA**.\
+>Tambien con hay una lista de celdas "vetadas" para cuando se falla un objetivo. Ademas, si el robot empieza dentro de la zona inflada, se le permite salir por celdas cercanas que no estén más pegadas a un obstáculo que él.
+
+En el apartado de control podemos ver las siguientes funciones:\
+`distances()`\
+Esta función devuelve dos distancias:\
+    -_d_front_: distancia al obstáculo más cercano dentro del pasillo frontal que recorrera el robot.\
+    -_d_side_: distancia mínima en el semiplano delantero, usada para ir despacio cerca de obstáculos.\
+\
+
+`rear_distance()`\
+Esta funcion mira la distancia al obstáculo más cercano detrás del robot para verificar si es seguro dar marcha atrás.\
+\
+`follow_path()`\
+Esta función equivaldría a un **pure pursuit** pero simplificado. Busca el punto más cercano del camino, toma un punto adelantado (`LOOKAHEAD`) y calcula el error de ángulo hacia él:
+- Si el error es grande (`TURN_IN_PLACE_ANGLE`), gira sobre sí mismo sin avanzar.
+- Si no, la velocidad angular es proporcional al error (`K_W`) y la lineal disminuye cuanto mayor es el error.
+- Si hay un obstáculo delante, frena de forma progresiva y se para a `SAFE_DIST`. Si hay algo cerca en el lateral, va despacio.
+- Devuelve `arrived = True` cuando está a menos de `GOAL_TOLERANCE` del objetivo.
+
+Finalmente, dentro del apartado del bucle principal tenemos las siguientes funciones:
+`failure()`\
+Gestiona los fallos. Primero intenta **recuperarse** (dando marcha atrás durante 1,5 s y replanifica). El objetivo solo se descarta y se añade a la lista negra tras 3 fallos seguidos, o directamente si se agota el tiempo (`GOAL_TIMEOUT`).\
+\
+Y el bucle _while True_ (Explico el funcionamiento en el siguiente apartado).
+
+### Ejecución
+
+El código ejecuta un bucle _While True_ y, en cada iteración, pasa por las siguientes fases:\
+\
+1. **Mapeo:** se lee el láser y la odometría, después se integra el escaneo y se marca la huella del robot como libre.
+Cada `DISPLAY_PERIOD` refresca el mapa en el GUI, y va dibujando el camino y el objetivo.
+2. **Giro inicial:** al empezar, el robot gira 360º sobre sí mismo para ver lo que tiene alrededor y tener fronteras desde el principio.
+3. **Marcha atrás de escape:** se activa solo cuando se detecta un fallo, después retrocede despacio mientras haya espacio detrás.
+4. **Planificación:** si no hay objetivo, o han pasado `REPLAN_PERIOD` segundos, se replanifica. Si no hay fronteras alcanzables, después realiza 3 barridos de 360º para volver a comprobar las fronteras. Si no al 6º barrido se da la exploración por completada y el robot se para.
+5. **Control:** se sigue el camino con `follow_path()` y se envían `HAL.setV()` y `HAL.setW()`.
+6. **Detección de atascos:** en este punto se realizan tres comprobaciones: si hay obstáculo delante durante más de 2 s, el tiempo máximo por objetivo agotado, y la falta de progreso (menos de 0,2 m recorridos en 10 s). Si cualquiera de las tres comprobaciones fallan se llama a `failure()`.
+
+### Video
+Video a velocidad normal: [ENLACE_VIDEO]\
+
+### Fotos resultados
+Mapa final generado por el robot tras la exploración completa en el mapa base.
+\
+![Resultado de prueba](p5/p5_robotocamovil.png)
+\
+Mapa final generado en el mapa de sonido low usando getOdom.
+\
+![Resultado de prueba](p5/warehouse_low_noise_map.png)
+Mapa final generado en el mapa de sonido low usando getOdom2.
+\
+![Resultado de prueba](p5/warehouse_low_noise_map3.png)
 
