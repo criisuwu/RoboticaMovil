@@ -342,3 +342,77 @@ Mapa final generado en el mapa de sonido low usando getOdom2.
 
 > [!NOTE]
 > A la hora de realizar la practica y hasta hoy por la mañana en clase al usar getOdom2 y getOdom3 han estado funcionando perfectamente en mi código. A lo largo de la tarde mientras grababa los videos y perfeccionaba algunas cosas ambos han dejado de funcionar y no se realmente porque. Lo básico funciona con el getOdom y las fotos son de esta mañana mientras hacia pruebas en las horas de clase.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# PRACTICA 6
+## Localización AMCL (Montecarlo adaptativo) con láser y odometría
+Lo primero que he hecho para poder realizar esta práctica es mirar qué _import_ son necesarios para que el robot funcione: `HAL` para acceder a los sensores y motores, `WebGUI` para obtener el mapa y dibujar las partículas, `Frequency` para controlar el ritmo del bucle y `numpy` para calcular todas las partículas a la vez. Una vez vistos los _import_, defino el algoritmo que voy a usar. En este caso es **AMCL**, un filtro de partículas en el que cada partícula es una posible posición y orientación del robot, y el número de partículas se adapta según lo perdido que esté.\
+\
+El algoritmo repite estos pasos:\
+    - **Movimiento**: se aplica a cada partícula lo que marca la odometría, añadiendo ruido.\
+    - **Observación**: se compara el láser real con el láser teórico de cada partícula y se calcula su peso.\
+    - **Degeneración**: si el ajuste es malo durante 4 iteraciones seguidas, se reinician las partículas.\
+    - **Remuestreo**: se usa el algoritmo de la ruleta y KLD-sampling para decidir cuántas partículas hacen falta (entre 300 y 2000).\
+\
+Además, para poder localizarse el robot tiene que moverse, así que defino una tabla de estados con 3 estados:\
+    - **FORWARD**: avanza, ajustando la velocidad según el obstáculo de delante y desviándose hacia el lado con más espacio.\
+    - **TURN**: gira sobre sí mismo hacia el lado más despejado hasta tener el frente libre. Si pasa más de 6 segundos girando, pasa a **ESCAPE**.\
+    - **ESCAPE**: retrocede durante 1,2 segundos, gira durante 1,6 segundos y vuelve a **FORWARD**.\
+\
+El robot empieza en **FORWARD** y pasa a **TURN** cuando tiene un obstáculo a menos de 0,6 metros. También compruebo cada 3 segundos si ha avanzado: si se ha movido menos de 8 centímetros, considero que está atascado y pasa a **ESCAPE**.
+
+### Explicación de funciones
+`MapModel`
+\
+Clase que carga el mapa, distingue las celdas libres de las ocupadas y calcula la transformación entre metros y píxeles. Con `raycast()` simula el láser que vería cada partícula.\
+`motion_update()`
+\
+Mueve las partículas según la odometría, con un ruido proporcional al avance y al giro. La función `motion_delta()` hace lo mismo con la posición estimada, pero sin ruido.\
+`sensor_update()`
+\
+Compara 30 rayos del láser real con los de cada partícula. El modelo mezcla tres casos: acierto, lectura corta (obstáculos que no están en el mapa) y lectura aleatoria. Las partículas que caen dentro de una pared se descartan.\
+`roulette()`
+\
+Elige las partículas que sobreviven. Cuanto mayor es su peso, más probabilidad tiene de ser elegida.\
+`kld_size()`
+\
+Calcula cuántas partículas hacen falta: si están muy dispersas usa más, y si están juntas usa menos.\
+`converged()`
+\
+Comprueba si la nube de partículas está compacta.\
+`estimate_pose()`
+\
+Calcula la posición estimada haciendo la media de las partículas que están a menos de 1 metro de la de mayor peso.\
+`reset_particles()`
+\
+Reinicia 2000 partículas cuando el filtro se pierde: el 80% cerca de la última estimación y el 20% repartidas por todo el mapa.\
+`wander()`
+\
+Ejecuta la tabla de estados del movimiento usando las lecturas del láser y la odometría.
+
+### Ejecución
+Antes del bucle se carga el mapa, se espera a que lleguen datos del láser y se crean las partículas. En el modo usado en la entrega (`tracking`) se generan 500 partículas alrededor de la posición inicial real del robot, obtenida con `HAL.getPose3d()`. El código también permite una localización global, repartiendo 2000 partículas por todo el mapa.\
+\
+Finalmente el código ejecuta un bucle infinito a 10 Hz, es decir, 10 iteraciones por segundo como objetivo. En cada iteración el robot se mueve, se actualiza el filtro (si el robot se ha movido o se ha perdido) y se dibujan las partículas y la posición estimada. Las partículas solo se remuestrean cuando el número efectivo baja del 50%. Cada 10 iteraciones se muestra por consola el número de partículas y el error respecto a la posición real.
+
+### Video
+Video recortado a velocidad normal: ![Resultado prueba](https://youtu.be/72hUmZIv-iA)\
+
+### Generación de particulas en el reinicio
+![Particulas](P6/particulas)
