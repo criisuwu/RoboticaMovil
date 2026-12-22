@@ -409,7 +409,7 @@ Ejecuta la tabla de estados del movimiento usando las lecturas del láser y la o
 ### Ejecución
 Antes del bucle se carga el mapa, se espera a que lleguen datos del láser y se crean las partículas. En el modo usado en la entrega (`tracking`) se generan 500 partículas alrededor de la posición inicial real del robot, obtenida con `HAL.getPose3d()`. El código también permite una localización global, repartiendo 2000 partículas por todo el mapa.\
 \
-Finalmente el código ejecuta un bucle infinito a 10 Hz, es decir, 10 iteraciones por segundo como objetivo. En cada iteración el robot se mueve, se actualiza el filtro (si el robot se ha movido o se ha perdido) y se dibujan las partículas y la posición estimada. Las partículas solo se remuestrean cuando el número efectivo baja del 50%. Cada 10 iteraciones se muestra por consola el número de partículas y el error respecto a la posición real.
+En cada iteración el robot se mueve, se actualiza el filtro (si el robot se ha movido o se ha perdido) y se dibujan las partículas y la posición estimada. Las partículas solo se remuestrean cuando el número efectivo baja del 50%. Cada 10 iteraciones se muestra por consola el número de partículas y el error respecto a la posición real.
 
 ### Video
 Video recortado a velocidad normal: [ https://youtu.be/72hUmZIv-iA ]\
