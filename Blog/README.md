@@ -415,4 +415,4 @@ Finalmente el código ejecuta un bucle infinito a 10 Hz, es decir, 10 iteracione
 Video recortado a velocidad normal: [ https://youtu.be/72hUmZIv-iA ]\
 
 ### Generación de particulas en el reinicio
-![Particulas](P6/particulas)
+![Particulas](p6/particulas.png)
