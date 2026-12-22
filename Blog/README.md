@@ -412,7 +412,7 @@ Antes del bucle se carga el mapa, se espera a que lleguen datos del láser y se 
 Finalmente el código ejecuta un bucle infinito a 10 Hz, es decir, 10 iteraciones por segundo como objetivo. En cada iteración el robot se mueve, se actualiza el filtro (si el robot se ha movido o se ha perdido) y se dibujan las partículas y la posición estimada. Las partículas solo se remuestrean cuando el número efectivo baja del 50%. Cada 10 iteraciones se muestra por consola el número de partículas y el error respecto a la posición real.
 
 ### Video
-Video recortado a velocidad normal: [https://youtu.be/72hUmZIv-iA]\
+Video recortado a velocidad normal: [ https://youtu.be/72hUmZIv-iA ]\
 
 ### Generación de particulas en el reinicio
 ![Particulas](P6/particulas)
